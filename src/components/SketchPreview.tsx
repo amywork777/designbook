@@ -34,27 +34,36 @@ export function SketchPreview({ elements }: { elements: SketchElement[] }) {
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    const rect = canvas.getBoundingClientRect()
-    const dpr = window.devicePixelRatio || 1
-    const cssW = Math.max(1, rect.width), cssH = Math.max(1, rect.height)
-    canvas.width = Math.round(cssW * dpr)
-    canvas.height = Math.round(cssH * dpr)
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.clearRect(0, 0, cssW, cssH)
 
-    const b = boundsOf(elements)
-    if (!b) return
-    const pad = 16
-    const w = Math.max(1, b.maxX - b.minX), h = Math.max(1, b.maxY - b.minY)
-    const s = Math.min((cssW - pad * 2) / w, (cssH - pad * 2) / h, 4)
-    const tx = (cssW - w * s) / 2 - b.minX * s
-    const ty = (cssH - h * s) / 2 - b.minY * s
-    ctx.save()
-    ctx.setTransform(s * dpr, 0, 0, s * dpr, tx * dpr, ty * dpr)
-    for (const el of elements) drawElement(ctx, el)
-    ctx.restore()
+    const draw = () => {
+      const rect = canvas.getBoundingClientRect()
+      const dpr = window.devicePixelRatio || 1
+      const cssW = Math.max(1, rect.width), cssH = Math.max(1, rect.height)
+      canvas.width = Math.round(cssW * dpr)
+      canvas.height = Math.round(cssH * dpr)
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, cssW, cssH)
+
+      const b = boundsOf(elements)
+      if (!b) return
+      const pad = 16
+      const w = Math.max(1, b.maxX - b.minX), h = Math.max(1, b.maxY - b.minY)
+      const s = Math.min((cssW - pad * 2) / w, (cssH - pad * 2) / h, 4)
+      const tx = (cssW - w * s) / 2 - b.minX * s
+      const ty = (cssH - h * s) / 2 - b.minY * s
+      ctx.save()
+      ctx.setTransform(s * dpr, 0, 0, s * dpr, tx * dpr, ty * dpr)
+      for (const el of elements) drawElement(ctx, el)
+      ctx.restore()
+    }
+
+    draw()
+    // Blocks are resizable — re-fit when the container box changes, not just on elements change.
+    const ro = new ResizeObserver(draw)
+    ro.observe(canvas)
+    return () => ro.disconnect()
   }, [elements])
 
   return <canvas ref={ref} className="sketch-preview-canvas" />
