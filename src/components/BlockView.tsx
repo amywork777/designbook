@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Block, Iteration } from '../types'
 import { BLOCK_META } from '../types'
 import { useStore } from '../store'
+import { pickShownIter } from '../pickShownIter'
 import { CadSvg } from './CadSvg'
 import { CadPreview } from './CadPreview'
 import { SketchPreview } from './SketchPreview'
@@ -70,8 +71,7 @@ export function BlockView({
 
   const meta = BLOCK_META[block.kind]
   const iters = block.iterations ?? []
-  const finalIter = iters.find((i) => i.status === 'final') ?? iters[iters.length - 1]
-  const shownIter = activeIter != null ? iters.find((i) => i.version === activeIter) ?? finalIter : finalIter
+  const shownIter = pickShownIter(iters, activeIter)
 
   function startDrag(e: React.PointerEvent, mode: 'move' | 'resize') {
     if (readOnly || editing) return
