@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isCadData, type BlockData } from '../block-data'
+import { isCadData, isSketchData, type BlockData } from '../block-data'
 
 describe('isCadData', () => {
   it('accepts a cad payload', () => {
@@ -8,5 +8,15 @@ describe('isCadData', () => {
   })
   it('rejects undefined', () => {
     expect(isCadData(undefined)).toBe(false)
+  })
+})
+
+describe('isSketchData', () => {
+  it('accepts a sketch payload', () => {
+    expect(isSketchData({ kind: 'sketch', elements: [] })).toBe(true)
+  })
+  it('rejects a cad payload and undefined', () => {
+    expect(isSketchData({ kind: 'cad', scad: 'cube(1);' })).toBe(false)
+    expect(isSketchData(undefined)).toBe(false)
   })
 })
