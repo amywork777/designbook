@@ -7,3 +7,8 @@ tsconfig.tsbuildinfo
 
 # subagent-driven-development scratch
 .superpowers/
+
+# local env (never commit secrets); .env.example is the tracked template
+.env
+.env.*
+!.env.example
