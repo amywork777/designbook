@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import type { Page } from '../types'
 import { useStore } from '../store'
 import { clarify, describeScope, extractConstraints, generatePlanningDoc, interpretFea, summarizeForCad } from '../ai'
+import { notebookToSketch, notebookImages } from '../integration/notebook-to-sketch'
+import { notebookToNotes } from '../integration/notebook-to-notes'
+import { generateScadStream } from '../engine/ai/stream.js'
+import { generateScad } from '../engine/ai/generate.js'
+import { AccessError, setAccessCode } from '../engine/ai/api.js'
 
 /**
  * Right-hand AI panel. The assistant reads the current page + all previous
@@ -12,6 +17,9 @@ import { clarify, describeScope, extractConstraints, generatePlanningDoc, interp
 export function Assistant({ currentPage }: { currentPage: Page | undefined }) {
   const { nb, dispatch } = useStore()
   const [answering, setAnswering] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [streamText, setStreamText] = useState('')
+  const [needAccess, setNeedAccess] = useState(false)
   const logRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -53,13 +61,46 @@ export function Assistant({ currentPage }: { currentPage: Page | undefined }) {
     say('ai', `Planning doc synthesized from ${nb.pages.length} pages. Review it on the Planning page, edit if needed, then hit Approve.`)
   }
 
-  function genCad() {
-    dispatch({
-      type: 'generate', stage: 'cad', kind: 'cad', title: 'Generated geometry',
-      body: summarizeForCad(nb),
-      addIteration: { note: 'Generated from approved planning doc' },
-    })
-    say('ai', 'CAD generated as a new iteration — previous versions kept in history. Open the CAD page to review; mark it final or rejected with a note.')
+  async function genCad() {
+    if (busy) return
+    setBusy(true)
+    setStreamText('')
+    try {
+      const args = {
+        sketch: notebookToSketch(nb),
+        notes: notebookToNotes(nb),
+        images: notebookImages(nb),
+        screenshot: null,
+      }
+      let scad = ''
+      try {
+        scad = await generateScadStream({ ...args, onDelta: (t: string) => setStreamText(t) })
+      } catch (e) {
+        if (e instanceof AccessError) {
+          setNeedAccess(true)
+          say('ai', 'This demo is protected — enter the access code, then Generate CAD again.')
+          return
+        }
+        // stream unsupported / transient: fall back to non-streaming
+        scad = await generateScad(args)
+      }
+      if (!scad.trim()) {
+        say('ai', 'The model returned no OpenSCAD. Add more intent to the notebook and try again.')
+        return
+      }
+      dispatch({
+        type: 'generate', stage: 'cad', kind: 'cad', title: 'Generated geometry',
+        body: summarizeForCad(nb),
+        data: { kind: 'cad', scad },
+        addIteration: { note: 'Generated from notebook intent' },
+      })
+      say('ai', 'CAD generated — real geometry compiled from your notebook intent. Open the CAD page to orbit and download the STL.')
+    } catch (e) {
+      say('ai', `CAD generation failed: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setBusy(false)
+      setStreamText('')
+    }
   }
 
   function genFea() {
@@ -118,10 +159,29 @@ export function Assistant({ currentPage }: { currentPage: Page | undefined }) {
         >
           ② {nb.planningApproved ? 'Approved ✓' : 'Approve planning doc'}
         </button>
-        <button disabled={!nb.planningApproved} onClick={genCad} title="Requires approved planning doc">③ Generate CAD</button>
+        <button disabled={!nb.planningApproved || busy} onClick={genCad} title="Requires approved planning doc">
+          {busy ? '③ Generating…' : '③ Generate CAD'}
+        </button>
         <button onClick={genFea}>④ Run FEA</button>
         <button onClick={genCam}>⑤ Generate CAM</button>
       </div>
+
+      {needAccess && (
+        <div className="access-row">
+          <input
+            autoFocus
+            placeholder="Access code… (Enter)"
+            onKeyDown={(e) => {
+              const v = (e.target as HTMLInputElement).value.trim()
+              if (e.key === 'Enter' && v) { setAccessCode(v); setNeedAccess(false); say('ai', 'Access code saved — hit Generate CAD again.') }
+              if (e.key === 'Escape') setNeedAccess(false)
+            }}
+          />
+        </div>
+      )}
+      {busy && streamText && (
+        <pre className="gen-stream">{streamText.slice(-600)}</pre>
+      )}
 
       {questions.length > 0 && (
         <div className="questions">
