@@ -281,3 +281,5 @@ input, textarea { font: inherit; color: inherit; }
   background: #1e2028; color: #cfd2dc; font-size: 11px; line-height: 1.45;
   white-space: pre-wrap; word-break: break-word; border-bottom: 1px solid var(--border);
 }
+
+.sketch-preview-canvas { width: 100%; height: 100%; display: block; background: #fbfbfd; }
