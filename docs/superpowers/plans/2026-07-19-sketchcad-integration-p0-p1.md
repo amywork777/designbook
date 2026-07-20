@@ -95,7 +95,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   // openscad-wasm ships its ~13MB wasm inlined as base64 — no asset path, but a big chunk.
   build: { chunkSizeWarningLimit: 20000 },
-  test: { environment: 'jsdom' },
+  // All tests are pure (adapters) or node-based (vendored engine tests) — no DOM needed.
+  test: { environment: 'node' },
 })
 ```
 
@@ -286,7 +287,7 @@ grep -rlE "from '\.\./(fea|sim|io|doc)/" src/engine/__tests__ 2>/dev/null | xarg
 - [ ] **Step 3: Run the engine tests**
 
 Run: `npm test`
-Expected: PASS for the copied geometry/serialization/vars suites. If a suite fails on a jsdom-vs-node env assumption, that is a real signal — investigate before continuing.
+Expected: PASS for the copied geometry/serialization/vars suites (vitest runs them under the `node` environment, matching sketchcad).
 
 - [ ] **Step 4: Commit**
 

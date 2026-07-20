@@ -3,3 +3,7 @@ dist/
 *.log
 .DS_Store
 tsconfig.tsbuildinfo
+.vercel
+
+# subagent-driven-development scratch
+.superpowers/
