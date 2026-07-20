@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { ComponentType } from 'react'
 import type { SketchElement } from '../integration/block-data'
 // Engine (untyped JS): default SketchCanvas; TOOLS = [{id,label,key}]. TS infers an
@@ -38,8 +39,12 @@ export function SketchEditor({
   const [tool, setTool] = useState('pen')
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  return (
-    <div className="sketch-editor">
+  return createPortal(
+    <div
+      className="sketch-editor"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+    >
       <div className="sketch-editor-bar">
         <span className="sketch-editor-title">✏️ {title}</span>
         <div className="sketch-tools">
@@ -47,7 +52,7 @@ export function SketchEditor({
             <button
               key={t.id}
               className={tool === t.id ? 'active' : ''}
-              title={`${t.label} (${t.key})`}
+              title={t.label}
               onClick={() => setTool(t.id)}
             >
               {t.label}
@@ -70,6 +75,7 @@ export function SketchEditor({
           onCursor={() => {}}
         />
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

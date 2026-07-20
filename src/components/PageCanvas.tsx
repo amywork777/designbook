@@ -25,6 +25,10 @@ export function PageCanvas({ page }: { page: Page }) {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      // Stand down while a fullscreen block editor (e.g. SketchEditor) is open — the
+      // engine canvas owns its own key handling for its elements, and this handler
+      // would otherwise delete the block being edited out from under the modal.
+      if (document.querySelector('.sketch-editor')) return
       const tag = (e.target as HTMLElement).tagName
       if (tag === 'TEXTAREA' || tag === 'INPUT') return
       if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
