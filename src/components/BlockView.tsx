@@ -4,6 +4,9 @@ import { BLOCK_META } from '../types'
 import { useStore } from '../store'
 import { CadSvg } from './CadSvg'
 import { CadPreview } from './CadPreview'
+import { SketchPreview } from './SketchPreview'
+import { SketchEditor } from './SketchEditor'
+import { isSketchData, type SketchElement } from '../integration/block-data'
 
 const KIND_COLOR: Record<string, string> = {
   note: '#f7f3e8',
@@ -56,6 +59,7 @@ export function BlockView({
   const [editing, setEditing] = useState<'title' | 'body' | null>(null)
   const [showComments, setShowComments] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
+  const [editingSketch, setEditingSketch] = useState(false)
   const [activeIter, setActiveIter] = useState<number | null>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const dragRef = useRef<{ px: number; py: number; bx: number; by: number; bw: number; bh: number; mode: 'move' | 'resize' } | null>(null)
@@ -125,24 +129,34 @@ export function BlockView({
             <div className="img-ph-cap">{block.body || 'Drop a photo here (placeholder)'}</div>
           </div>
         )
-      case 'sketch':
+      case 'sketch': {
+        const els: SketchElement[] = isSketchData(block.data) ? block.data.elements : []
         return (
-          <div className="sketch-ph">
-            <svg viewBox="0 0 400 240" className="sketch-svg">
-              <g stroke="#7a6a4f" strokeWidth="2" fill="none" strokeLinecap="round">
-                <path d="M60 190 L200 190 L200 60" />
-                <path d="M200 60 L196 74 M200 60 L208 72" />
-                <path d="M60 190 L60 196 M100 190 L100 196 M140 190 L140 196" strokeWidth="1.4" />
-                <path d="M235 70 L235 130" strokeDasharray="5 4" strokeWidth="1.4" />
-                <path d="M228 128 L235 138 L242 128" strokeWidth="1.6" />
-                <ellipse cx="200" cy="60" rx="16" ry="16" strokeWidth="1.4" />
-              </g>
-              <text x="248" y="105" fontSize="15" fill="#7a6a4f" fontFamily="cursive">F = 300 N</text>
-              <text x="90" y="215" fontSize="13" fill="#7a6a4f" fontFamily="cursive">120 mm</text>
-            </svg>
-            <div className="sketch-cap">{block.body}</div>
+          <div className="sketch-block">
+            {els.length ? (
+              <SketchPreview elements={els} />
+            ) : (
+              <div className="sketch-empty">{block.body || 'No FBD yet'}</div>
+            )}
+            {!readOnly && (
+              <button className="sketch-edit" onClick={() => setEditingSketch(true)}>
+                Edit sketch ⤢
+              </button>
+            )}
+            {editingSketch && (
+              <SketchEditor
+                initialElements={els}
+                title={block.title}
+                onClose={() => setEditingSketch(false)}
+                onSave={(next) => {
+                  dispatch({ type: 'update-block', pageId, blockId: block.id, patch: { data: { kind: 'sketch', elements: next } } })
+                  setEditingSketch(false)
+                }}
+              />
+            )}
           </div>
         )
+      }
       case 'cad':
       case 'fea': {
         const seed = shownIter?.seed ?? 42
