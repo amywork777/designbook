@@ -1,5 +1,6 @@
 import type { Notebook } from '../types'
 import type { Requirements } from './block-data'
+import { isSketchData, type SketchElement } from './block-data'
 import { extractConstraints } from '../ai'
 // Engine is untyped JS; toSketchJSON(elements, canvas, {requirements, reference}).
 import { toSketchJSON } from '../engine/model.js'
@@ -23,13 +24,22 @@ export function notebookRequirements(nb: Notebook): Requirements {
   return req
 }
 
+/** The first sketch block (across pages) that has drawn elements — the primary FBD. */
+export function primarySketchElements(nb: Notebook): SketchElement[] {
+  for (const p of nb.pages) {
+    for (const b of p.blocks) {
+      if (b.kind === 'sketch' && isSketchData(b.data) && b.data.elements.length) return b.data.elements
+    }
+  }
+  return []
+}
+
 /**
- * Engine sketch JSON. In P1 there is no FBD canvas yet, so `elements` is empty
- * and generation is driven by requirements + `notes` + images. P2's SketchCanvas
- * supplies real elements here.
+ * Engine sketch JSON. Elements come from the primary FBD sketch block, if any
+ * has been drawn; otherwise generation is driven by requirements + `notes` + images.
  */
 export function notebookToSketch(nb: Notebook): unknown {
-  return toSketchJSON([], CANVAS, { requirements: notebookRequirements(nb) })
+  return toSketchJSON(primarySketchElements(nb), CANVAS, { requirements: notebookRequirements(nb) })
 }
 
 /** Vision inputs: any block carrying an image data URL in props.src. Seed images are captions only → []. */
