@@ -26,8 +26,8 @@ export default async function handler(req, res) {
   // clients pick a tier, never a model name
   const model =
     speed === 'fast'
-      ? process.env.OPENAI_MODEL_FAST || 'gpt-5.6-luna'
-      : process.env.OPENAI_MODEL || 'gpt-5.6-sol'
+      ? process.env.OPENAI_MODEL_FAST || 'gpt-4o-mini'
+      : process.env.OPENAI_MODEL || 'gpt-4o'
   try {
     const upstream = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
