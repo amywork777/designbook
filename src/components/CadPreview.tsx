@@ -13,10 +13,12 @@ export function CadPreview({ scad }: { scad: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scad])
 
-  const statusText = error ? `Error: ${String(error)}` : rendering ? 'Compiling…' : ''
+  const statusText = error ? `Error: ${error}` : rendering ? 'Compiling…' : ''
+  // Preview3D only surfaces statusText while `busy`; useOpenScad sets rendering=false
+  // when it reports an error, so include `error` in busy or the failure is silent.
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
-      <Preview3D stl={stl} busy={rendering} statusText={statusText} referenceGeometry={undefined} onLoadReference={() => {}} captureRef={undefined} />
+      <Preview3D stl={stl} busy={rendering || !!error} statusText={statusText} referenceGeometry={undefined} onLoadReference={() => {}} captureRef={undefined} />
     </div>
   )
 }
