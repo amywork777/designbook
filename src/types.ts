@@ -69,8 +69,10 @@ export interface Iteration {
   status: 'final' | 'rejected' | 'draft'
   note: string
   createdAt: number
-  // seed drives the placeholder geometry rendering so each version looks different
-  seed: number
+  // Real OpenSCAD source for this version (cad blocks). Absent on legacy/fea placeholders.
+  scad?: string
+  // Legacy placeholder-geometry seed (fea + pre-engine cad).
+  seed?: number
 }
 
 export interface Comment {
@@ -93,6 +95,8 @@ export interface Block {
   // Extra key:value parameters (datasheets, calcs) — one "key: value" per line in body works too;
   // props holds structured values the AI extracted or the user pinned.
   props?: Record<string, string>
+  // Typed payload for engine-backed blocks (cad in P1; sketch/plan later).
+  data?: import('./integration/block-data').BlockData
   iterations?: Iteration[]
   // Set when the user hand-edits a generated block after generation (deviation from spec).
   override?: boolean

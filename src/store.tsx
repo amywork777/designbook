@@ -29,6 +29,7 @@ export type Action =
       kind: BlockKind
       title: string
       body: string
+      data?: import('./integration/block-data').BlockData
       addIteration?: { note: string }
     }
 
@@ -150,8 +151,9 @@ function reducer(nb: Notebook, a: Action): Notebook {
             id: uid('b_'), kind: a.kind, x: 48, y: 64, w, h,
             title: a.title, body: a.body,
             props: { gen: a.body },
+            data: a.data,
             iterations: a.addIteration
-              ? [{ version: 1, status: 'draft', note: a.addIteration.note, createdAt: Date.now(), seed: Math.floor(Math.random() * 1e6) }]
+              ? [{ version: 1, status: 'draft', note: a.addIteration.note, createdAt: Date.now(), scad: a.data?.kind === 'cad' ? a.data.scad : undefined, seed: Math.floor(Math.random() * 1e6) }]
               : undefined,
           }),
         ]
@@ -166,11 +168,12 @@ function reducer(nb: Notebook, a: Action): Notebook {
                   status: 'draft' as const,
                   note: a.addIteration.note,
                   createdAt: Date.now(),
+                  scad: a.data?.kind === 'cad' ? a.data.scad : undefined,
                   seed: Math.floor(Math.random() * 1e6),
                 },
               ]
             : b.iterations
-          return { ...b, body: a.body, override: false, iterations, props: { ...b.props, gen: a.body } }
+          return { ...b, body: a.body, override: false, iterations, data: a.data ?? b.data, props: { ...b.props, gen: a.body } }
         })
       }
       pages = pages.map((p, i) => (i === pi ? { ...p, blocks } : p))
