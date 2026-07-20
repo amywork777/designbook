@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Page } from '../types'
 import { useStore } from '../store'
-import { clarify, describeScope, extractConstraints, generatePlanningDoc, interpretFea, summarizeForCad } from '../ai'
-import { notebookToSketch, notebookImages } from '../integration/notebook-to-sketch'
-import { notebookToNotes } from '../integration/notebook-to-notes'
-import { generateScadStream } from '../engine/ai/stream.js'
-import { generateScad } from '../engine/ai/generate.js'
-import { AccessError, setAccessCode } from '../engine/ai/api.js'
+import { clarify, describeScope, extractConstraints, generatePlanningDoc, interpretFea } from '../ai'
+import { setAccessCode } from '../engine/ai/api.js'
+import { useGenerateCad } from '../useGenerateCad'
 
 /**
  * Right-hand AI panel. The assistant reads the current page + all previous
@@ -17,8 +14,7 @@ import { AccessError, setAccessCode } from '../engine/ai/api.js'
 export function Assistant({ currentPage }: { currentPage: Page | undefined }) {
   const { nb, dispatch } = useStore()
   const [answering, setAnswering] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [streamText, setStreamText] = useState('')
+  const { generateCad, busy, streamText } = useGenerateCad()
   const [needAccess, setNeedAccess] = useState(false)
   const logRef = useRef<HTMLDivElement>(null)
 
@@ -62,49 +58,11 @@ export function Assistant({ currentPage }: { currentPage: Page | undefined }) {
   }
 
   async function genCad() {
-    if (busy) return
-    setBusy(true)
-    setStreamText('')
-    try {
-      const args = {
-        sketch: notebookToSketch(nb),
-        notes: notebookToNotes(nb),
-        images: notebookImages(nb),
-        screenshot: null,
-      }
-      let scad = ''
-      try {
-        scad = await generateScadStream({ ...args, onDelta: (t: string) => setStreamText(t) })
-      } catch (e) {
-        // Access failures from either endpoint are handled once in the outer catch.
-        if (e instanceof AccessError) throw e
-        // stream unsupported / transient: fall back to non-streaming (which may itself
-        // throw AccessError — that also propagates to the outer catch).
-        console.warn('CAD stream failed, falling back to non-streaming generate:', e)
-        scad = await generateScad(args)
-      }
-      if (!scad.trim()) {
-        say('ai', 'The model returned no OpenSCAD. Add more intent to the notebook and try again.')
-        return
-      }
-      dispatch({
-        type: 'generate', stage: 'cad', kind: 'cad', title: 'Generated geometry',
-        body: summarizeForCad(nb),
-        data: { kind: 'cad', scad },
-        addIteration: { note: 'Generated from notebook intent' },
-      })
-      say('ai', 'CAD generated — real geometry compiled from your notebook intent. Open the CAD page to orbit and download the STL.')
-    } catch (e) {
-      if (e instanceof AccessError) {
-        setNeedAccess(true)
-        say('ai', 'This demo is protected — enter the access code, then Generate CAD again.')
-      } else {
-        say('ai', `CAD generation failed: ${e instanceof Error ? e.message : String(e)}`)
-      }
-    } finally {
-      setBusy(false)
-      setStreamText('')
-    }
+    const r = await generateCad()
+    if (r === 'ok') say('ai', 'CAD generated — open the CAD page to orbit the part and download the STL.')
+    else if (r === 'access') { setNeedAccess(true); say('ai', 'This demo needs an access code — enter it below, then Generate CAD again.') }
+    else if (r === 'empty') say('ai', 'No OpenSCAD came back. Add more intent — a sketch, dimensions, a material — and try again.')
+    else say('ai', 'CAD generation failed. Check the connection or the key, then try again.')
   }
 
   function genFea() {
@@ -145,10 +103,11 @@ export function Assistant({ currentPage }: { currentPage: Page | undefined }) {
   return (
     <aside className="assistant">
       <div className="assistant-head">
-        <div className="assistant-title">🤖 Assistant <span className="sim-tag" title="Rule-based stand-in for the model — same interface, swappable backend">simulated</span></div>
+        <div className="assistant-title">🤖 Assistant</div>
         <div className="assistant-scope">{describeScope(nb, currentPage)}</div>
       </div>
 
+      <div className="pipeline-head">Step by step (advanced)</div>
       <div className="pipeline">
         <button onClick={genPlanning} title="Synthesize a structured spec from every block on every page">
           ① Generate planning doc {planningStale && <span className="stale" title="Pages changed since last generation">stale</span>}
