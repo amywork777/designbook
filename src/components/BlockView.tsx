@@ -3,6 +3,7 @@ import type { Block, Iteration } from '../types'
 import { BLOCK_META } from '../types'
 import { useStore } from '../store'
 import { CadSvg } from './CadSvg'
+import { CadPreview } from './CadPreview'
 
 const KIND_COLOR: Record<string, string> = {
   note: '#f7f3e8',
@@ -148,7 +149,11 @@ export function BlockView({
         return (
           <div className="cad-wrap">
             <div className="cad-canvas">
-              <CadSvg seed={seed} mode={block.kind === 'fea' ? 'fea' : 'cad'} />
+              {block.kind === 'cad' && shownIter?.scad ? (
+                <CadPreview scad={shownIter.scad} />
+              ) : (
+                <CadSvg seed={seed} mode={block.kind === 'fea' ? 'fea' : 'cad'} />
+              )}
               {block.kind === 'cad' && shownIter && (
                 <span className={`cad-vtag ${shownIter.status}`}>
                   v{shownIter.version} {shownIter.status === 'final' ? '✓ final' : shownIter.status}
