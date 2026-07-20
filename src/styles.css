@@ -269,3 +269,15 @@ input, textarea { font: inherit; color: inherit; }
 }
 .present-bar button { border: 0; background: none; color: #fff; font-size: 16px; }
 .present-exit { font-size: 12px !important; color: #9aa0b0 !important; }
+
+/* Access-code prompt + live generation stream in the assistant pipeline */
+.access-row { padding: 8px 14px; border-bottom: 1px solid var(--border); background: #fff7ed; }
+.access-row input {
+  width: 100%; border: 1px solid var(--warn); border-radius: 7px;
+  padding: 7px 10px; font-size: 12.5px;
+}
+.gen-stream {
+  margin: 0; padding: 10px 14px; max-height: 160px; overflow: auto;
+  background: #1e2028; color: #cfd2dc; font-size: 11px; line-height: 1.45;
+  white-space: pre-wrap; word-break: break-word; border-bottom: 1px solid var(--border);
+}

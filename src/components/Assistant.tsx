@@ -76,12 +76,11 @@ export function Assistant({ currentPage }: { currentPage: Page | undefined }) {
       try {
         scad = await generateScadStream({ ...args, onDelta: (t: string) => setStreamText(t) })
       } catch (e) {
-        if (e instanceof AccessError) {
-          setNeedAccess(true)
-          say('ai', 'This demo is protected — enter the access code, then Generate CAD again.')
-          return
-        }
-        // stream unsupported / transient: fall back to non-streaming
+        // Access failures from either endpoint are handled once in the outer catch.
+        if (e instanceof AccessError) throw e
+        // stream unsupported / transient: fall back to non-streaming (which may itself
+        // throw AccessError — that also propagates to the outer catch).
+        console.warn('CAD stream failed, falling back to non-streaming generate:', e)
         scad = await generateScad(args)
       }
       if (!scad.trim()) {
@@ -96,7 +95,12 @@ export function Assistant({ currentPage }: { currentPage: Page | undefined }) {
       })
       say('ai', 'CAD generated — real geometry compiled from your notebook intent. Open the CAD page to orbit and download the STL.')
     } catch (e) {
-      say('ai', `CAD generation failed: ${e instanceof Error ? e.message : String(e)}`)
+      if (e instanceof AccessError) {
+        setNeedAccess(true)
+        say('ai', 'This demo is protected — enter the access code, then Generate CAD again.')
+      } else {
+        say('ai', `CAD generation failed: ${e instanceof Error ? e.message : String(e)}`)
+      }
     } finally {
       setBusy(false)
       setStreamText('')
