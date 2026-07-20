@@ -1,1 +1,6 @@
-@import 'tailwindcss';
+/* Tailwind utilities for the vendored engine components (Preview3D, SketchCanvas).
+   Deliberately WITHOUT preflight: designbook already ships its own reset in
+   styles.css (box-sizing, margin:0, element styles), and Tailwind's global
+   preflight would reset that hand-written UI. Import theme + utilities only. */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
